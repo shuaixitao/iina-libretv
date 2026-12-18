@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="UTF-8" /><title>LibreTV</title>
+<style>*{box-sizing:border-box}body{padding:16px;margin:0;font-size:13px;font-family:-apple-system,sans-serif}
+input[type="text"]{width:100%;padding:4px 6px;font-family:Menlo,monospace;font-size:11px}
+.help{font-size:11px;color:rgba(128,128,128,.9);margin-top:6px}</style></head>
+<body>
+<div><label for="subscription_url">数据源订阅地址（LibreTV-SourceList JSON）</label>
+<div style="margin-top:4px"><input type="text" name="subscription_url" id="subscription_url" data-pref-key /></div>
+<p class="help">默认使用 erxuw196/libretv-sources 的每日更新源清单。可换成任何同格式订阅。</p></div>
+<div style="margin-top:12px"><label>
+<input type="checkbox" name="adult_filter" data-pref-key /> 过滤成人分类结果（默认开）
+</label></div>
+</body></html>

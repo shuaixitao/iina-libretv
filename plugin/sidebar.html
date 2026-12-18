@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<title>LibreTV</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; padding:12px; font-size:13px; line-height:1.45;
+    font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif; color:var(--text); }
+  :root { --text:#1d1d1f; --sub:rgba(60,60,67,.6); --line:rgba(60,60,67,.18); --card:rgba(120,120,128,.08); }
+  @media (prefers-color-scheme: dark) {
+    :root { --text:#f5f5f7; --sub:rgba(235,235,245,.6); --line:rgba(235,235,245,.18); --card:rgba(120,120,128,.18); }
+  }
+  h1 { font-size:14px; margin:0 0 8px; }
+  .row { display:flex; gap:6px; }
+  input[type="text"] { flex:1; min-width:0; padding:5px 8px; font-size:13px;
+    border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--text); }
+  button { padding:5px 12px; font-size:13px; border:0; border-radius:6px;
+    background:#0a84ff; color:#fff; cursor:pointer; white-space:nowrap; }
+  button.secondary { background:var(--card); color:var(--text); }
+  button:disabled { opacity:.45; cursor:default; }
+  #status { color:var(--sub); font-size:12px; margin:10px 0; min-height:17px; }
+  .item { padding:8px 10px; margin-bottom:6px; border-radius:8px; background:var(--card); cursor:pointer; }
+  .item:hover { outline:1px solid #0a84ff; }
+  .item .name { font-weight:600; word-break:break-all; }
+  .item .meta { color:var(--sub); font-size:11px; margin-top:2px; word-break:break-all; }
+  .group-name { font-weight:600; margin:12px 0 6px; }
+  .eps { display:flex; flex-wrap:wrap; gap:6px; }
+  .ep { padding:4px 10px; border-radius:6px; background:var(--card); cursor:pointer; font-size:12px; }
+  .ep:hover { outline:1px solid #0a84ff; }
+  #back { margin-bottom:8px; display:none; }
+</style>
+</head>
+<body>
+  <h1>LibreTV</h1>
+  <div class="row">
+    <input type="text" id="q" placeholder="搜索片名，如：庆余年" />
+    <button id="search">搜索</button>
+    <button id="live" class="secondary">直播</button>
+  </div>
+  <div id="status">输入片名，聚合搜索订阅源里的全部点播站。</div>
+  <button id="back" class="secondary">← 返回结果</button>
+  <div id="results"></div>
+<script>
+  var qEl=document.getElementById("q"), statusEl=document.getElementById("status"),
+      resultsEl=document.getElementById("results"), searchBtn=document.getElementById("search"),
+      liveBtn=document.getElementById("live"), backBtn=document.getElementById("back");
+  var busy=false, lastItems=[];
+  function setBusy(b,text){ busy=b; searchBtn.disabled=b; liveBtn.disabled=b;
+    if(text!==undefined) statusEl.textContent=text; }
+  function doSearch(){ if(busy||!qEl.value.trim())return;
+    backBtn.style.display="none"; resultsEl.innerHTML="";
+    setBusy(true,"正在搜索…"); iina.postMessage("libretv-search",{query:qEl.value.trim()}); }
+  searchBtn.addEventListener("click",doSearch);
+  qEl.addEventListener("keydown",function(e){ if(e.key==="Enter")doSearch(); });
+  liveBtn.addEventListener("click",function(){ if(busy)return;
+    backBtn.style.display="none"; resultsEl.innerHTML="";
+    setBusy(true,"正在加载直播频道…"); iina.postMessage("libretv-live",{}); });
+  backBtn.addEventListener("click",function(){
+    backBtn.style.display="none"; renderItems(lastItems); });
+
+  function renderItems(items){
+    resultsEl.innerHTML="";
+    items.forEach(function(it){
+      var div=document.createElement("div"); div.className="item";
+      var name=document.createElement("div"); name.className="name"; name.textContent=it.name;
+      var meta=document.createElement("div"); meta.className="meta"; meta.textContent=it.meta||"";
+      div.appendChild(name); div.appendChild(meta);
+      div.addEventListener("click",function(){ if(busy)return;
+        setBusy(true,"正在获取详情："+it.name);
+        iina.postMessage("libretv-detail",{id:it.id}); });
+      resultsEl.appendChild(div);
+    });
+  }
+  iina.onMessage("libretv-state",function(){});
+  iina.onMessage("libretv-results",function(d){
+    lastItems=d.items||[]; renderItems(lastItems);
+    setBusy(!d.done, d.message||"");
+  });
+  iina.onMessage("libretv-detail-result",function(d){
+    setBusy(false, d.message||"");
+    if(!d.groups) return;
+    backBtn.style.display="block";
+    statusEl.textContent=(d.title||"")+(d.meta?"（"+d.meta+"）":"")+" — 选一集播放：";
+    resultsEl.innerHTML="";
+    d.groups.forEach(function(g){
+      var gn=document.createElement("div"); gn.className="group-name";
+      gn.textContent=g.name+"（"+g.episodes.length+" 集）"; resultsEl.appendChild(gn);
+      var eps=document.createElement("div"); eps.className="eps";
+      g.episodes.forEach(function(ep){
+        var b=document.createElement("div"); b.className="ep"; b.textContent=ep.name;
+        b.addEventListener("click",function(){
+          iina.postMessage("libretv-play",{group:g.id,episode:ep.id}); });
+        eps.appendChild(b);
+      });
+      resultsEl.appendChild(eps);
+    });
+  });
+  iina.onMessage("libretv-playing",function(d){ statusEl.textContent=d.message||""; });
+  iina.onMessage("libretv-live-result",function(d){
+    setBusy(false, d.message||""); resultsEl.innerHTML="";
+    (d.items||[]).forEach(function(it){
+      var div=document.createElement("div"); div.className="item";
+      var name=document.createElement("div"); name.className="name"; name.textContent=it.name;
+      var meta=document.createElement("div"); meta.className="meta"; meta.textContent=it.meta||"";
+      div.appendChild(name); div.appendChild(meta);
+      div.addEventListener("click",function(){
+        iina.postMessage("libretv-live-play",{id:it.id}); });
+      resultsEl.appendChild(div);
+    });
+  });
+  iina.postMessage("libretv-ready",{});
+</script>
+</body>
+</html>

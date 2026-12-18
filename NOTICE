@@ -1,0 +1,24 @@
+LibreTV for IINA
+Copyright (C) 2026 shuaixitao and contributors
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU Affero General Public License as published by
+the Free Software Foundation, either version 3 of the License, or (at your
+option) any later version. See LICENSE for the full text.
+
+Ported code
+-----------
+The files lib/cms-parser.js, lib/source-list.js and lib/m3u-parser.js are
+ported from LibreTV (https://github.com/LibreSpark/LibreTV), specifically
+src/lib/cms-parser.ts, src/lib/source-list.ts and src/lib/m3u-parser.ts.
+Copyright the LibreTV contributors, licensed under AGPL-3.0. TypeScript
+type annotations were stripped for the IINA JavaScript plugin runtime;
+the parsing logic is unchanged.
+
+The search/detail orchestration in src/main.js follows the approach of
+LibreTV's src/app/api/search/route.ts and src/app/api/detail/route.ts
+(Apple CMS ?ac=videolist endpoints, HTML detail-page fallback), rewritten
+for the IINA plugin API without the Next.js server layer.
+
+This project is not affiliated with LibreTV or IINA. Video sources come
+from a user-configured subscription list; no content is hosted here.

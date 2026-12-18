@@ -1,0 +1,16 @@
+{
+  "name": "LibreTV",
+  "identifier": "io.github.shuaixitao.iina-libretv",
+  "version": "1.0.0",
+  "description": "Search and play LibreTV aggregation sources inside IINA (core logic ported from LibreTV, AGPL-3.0)",
+  "author": { "name": "shuaixitao" },
+  "entry": "main.js",
+  "permissions": ["show-osd", "network-request"],
+  "allowedDomains": ["*"],
+  "sidebarTab": { "name": "LibreTV" },
+  "preferencesPage": "pref.html",
+  "preferenceDefaults": {
+    "subscription_url": "https://raw.githubusercontent.com/erxuw196/libretv-sources/main/libretv-sources.json",
+    "adult_filter": true
+  }
+}
